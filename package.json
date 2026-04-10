@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "build": "echo \"No build required for server\"",
+    "seed:locations": "node seedLocations.js",
+    "test:manual": "node tests/manualTest.js"
   },
   "keywords": [],
   "author": "",

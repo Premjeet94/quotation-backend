@@ -21,6 +21,10 @@ export const getMe = async (req, res, next) => {
 // @access  Private/Admin
 export const createUser = async (req, res, next) => {
   try {
+    if (!req.body?.name || !req.body?.email || !req.body?.password) {
+      return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+
     const { name, email, password, role, phone, officeAddress } = req.body;
 
     const userExists = await User.findOne({ email });
@@ -62,31 +66,66 @@ export const updateUser = async (req, res, next) => {
     const user = await User.findById(req.params.id);
 
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Prevent making a user admin or changing role unless specified explicitly if needed later. 
-    // Here we just allow updating basic profile details + role status
-    const { name, phone, officeAddress, role, isActive } = req.body;
+    const { name, email, phone, officeAddress, role, isActive } = req.body;
 
-    user.name = name || user.name;
-    user.phone = phone !== undefined ? phone : user.phone;
-    user.officeAddress = officeAddress !== undefined ? officeAddress : user.officeAddress;
-    user.role = role || user.role;
-    user.isActive = isActive !== undefined ? isActive : user.isActive;
+    // Prevent password changes via this route
+    if (req.body.password !== undefined) {
+      return res.status(400).json({ success: false, message: 'Password cannot be updated via this endpoint' });
+    }
 
-    // Optional: password update logic could go here or in a separate route
+    // Validate name is not empty if provided
+    if (name !== undefined && !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Name cannot be empty' });
+    }
+
+    // Normalize and validate email if provided
+    if (email !== undefined) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(normalizedEmail)) {
+        return res.status(400).json({ success: false, message: 'Invalid email format' });
+      }
+      // Check if email is already taken by another user
+      const existing = await User.findOne({ email: normalizedEmail });
+      if (existing && existing._id.toString() !== req.params.id) {
+        return res.status(400).json({ success: false, message: 'Email already in use' });
+      }
+      user.email = normalizedEmail;
+    }
+
+    // Validate role
+    if (role !== undefined) {
+      if (!['admin', 'sales'].includes(role)) {
+        return res.status(400).json({ success: false, message: 'Role must be admin or sales' });
+      }
+      if (role === 'admin' && req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Only admins can assign the admin role' });
+      }
+      user.role = role;
+    }
+
+    if (name !== undefined) user.name = name.trim();
+    if (phone !== undefined) user.phone = phone;
+    if (officeAddress !== undefined) user.officeAddress = officeAddress;
+    if (isActive !== undefined) user.isActive = isActive;
 
     const updatedUser = await user.save();
 
     res.json({
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      role: updatedUser.role,
-      phone: updatedUser.phone,
-      officeAddress: updatedUser.officeAddress,
-      isActive: updatedUser.isActive
+      success: true,
+      message: 'User updated successfully',
+      data: {
+        _id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        phone: updatedUser.phone,
+        officeAddress: updatedUser.officeAddress,
+        isActive: updatedUser.isActive
+      }
     });
   } catch (error) {
     next(error);
@@ -97,10 +136,49 @@ export const updateUser = async (req, res, next) => {
 // @route   GET /users
 // @access  Private/Admin
 export const getUsers = async (req, res, next) => {
-    try {
-      const users = await User.find({});
-      res.json(users);
-    } catch (error) {
-      next(error);
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 50;
+    const skip = (page - 1) * limit;
+
+    const users = await User.find({}).select('-password')
+      .skip(skip)
+      .limit(limit)
+      .sort({ createdAt: -1 });
+
+    const total = await User.countDocuments();
+
+    res.json({ users, page, pages: Math.ceil(total / limit), total });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a user (admin only)
+// @route   DELETE /users/:id
+// @access  Private/Admin
+export const deleteUser = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
-  };
+
+    // Prevent deleting any admin account
+    if (user.role === 'admin') {
+      return res.status(403).json({ success: false, message: 'Admin accounts cannot be deleted' });
+    }
+
+    // Prevent self-deletion
+    if (req.user.id === req.params.id) {
+      return res.status(403).json({ success: false, message: 'You cannot delete your own account' });
+    }
+
+    await User.findByIdAndDelete(req.params.id);
+
+    res.json({ success: true, message: `User ${user.name} deleted successfully` });
+  } catch (error) {
+    next(error);
+  }
+};

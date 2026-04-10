@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import pricingRoutes from './routes/pricingRoutes.js';
+import quotationRoutes from './routes/quotationRoutes.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
@@ -38,6 +40,8 @@ app.get('/', (req, res) => {
 // Mount routers
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
+app.use('/api/pricing', pricingRoutes);
+app.use('/api/quotations', quotationRoutes);
 
 // Error Middleware
 app.use(errorHandler);

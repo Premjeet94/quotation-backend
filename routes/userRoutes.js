@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMe, createUser, updateUser, getUsers } from '../controllers/userController.js';
+import { getMe, createUser, updateUser, deleteUser, getUsers } from '../controllers/userController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
 
@@ -12,5 +12,6 @@ router.get('/me', protect, getMe);
 router.get('/', protect, authorizeRoles('admin'), getUsers);
 router.post('/', protect, authorizeRoles('admin'), createUser);
 router.put('/:id', protect, authorizeRoles('admin'), updateUser);
+router.delete('/:id', protect, authorizeRoles('admin'), deleteUser);
 
 export default router;

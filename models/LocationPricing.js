@@ -55,6 +55,15 @@ const locationPricingSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  priority: {
+    type: String,
+    enum: ['P1', 'P2', 'P3', 'DISABLED'],
+    default: 'P3'
+  },
+  updatedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
   isActive: {
     type: Boolean,
     default: true

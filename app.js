@@ -39,8 +39,8 @@ app.get('/', (req, res) => {
 });
 
 // Mount routers
-app.use('/auth', authRoutes);
-app.use('/users', userRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/pricing', pricingRoutes);
 app.use('/api/quotations', quotationRoutes);
 app.use('/api/health', healthRoutes);

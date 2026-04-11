@@ -4,6 +4,7 @@ import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import pricingRoutes from './routes/pricingRoutes.js';
 import quotationRoutes from './routes/quotationRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
@@ -42,6 +43,7 @@ app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 app.use('/api/pricing', pricingRoutes);
 app.use('/api/quotations', quotationRoutes);
+app.use('/api/health', healthRoutes);
 
 // Error Middleware
 app.use(errorHandler);
